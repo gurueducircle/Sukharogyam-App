@@ -1,0 +1,125 @@
+You are building a production-ready Meditation Progressive Web App named “Sukharogyam”.
+
+# Goals
+A calm, modern, holistic PWA for guided meditations, prakruti pariksha (Ayurvedic quiz), petal realignment tracker, stress-relief tools, courses, consultations, and a blog—secure, fast, offline-first, and installable.
+
+# Tech Stack
+- Frontend: React + Vite + TypeScript
+- Styling/UI: Tailwind CSS + shadcn/ui + lucide-react icons, Framer Motion micro-animations
+- State: React Query (server), Zustand (local UI)
+- Routing: react-router-dom
+- Forms: react-hook-form + zod validation
+- Audio: Web Audio API + HTML5 audio, background playback + lock screen controls (where supported)
+- PWA: Workbox service worker, manifest.json, offline caching, install prompt
+- Data/Auth:
+  - Primary: Supabase (Auth, Postgres, Storage, Row Level Security)
+  - Fallback (no keys): local-first IndexedDB (idb) with sync layer stub
+- AI: Local client + serverless functions calling OpenAI-compatible endpoint (env: OPENAI_API_KEY) for:
+  - session coaching, smart recommendations, natural-language search, and quiz result explanations
+- Analytics: PostHog (env toggles) + privacy-first cookie banner
+- Payments (optional): Razorpay/Stripe stubs with feature-flag
+- Email/Push: Web Push (VAPID) + email stubs; in-app notifications
+
+# Brand & UX
+- Name: Sukharogyam
+- Vibe: serene, holistic, trustful
+- Palette: soft pastels: bg #F7FAFC, primary #7BA7C9 (muted blue), accents #91C7B1 (sage), #F2D1C9 (blush). Respect system dark mode.
+- Typography: Inter for UI, Cormorant Garamond for headings (fallbacks ready)
+- Layout: spacious, white space, cards with rounded-2xl, soft shadows, grid sections
+- Accessibility: WCAG 2.1 AA, keyboard focus rings, prefers-reduced-motion, ARIA labels, transcripts for audio
+
+# App Structure (routes/pages)
+1. / (Home): hero, quick start (“Start a 5-min calm”), daily quote, progress snapshot, CTA to quiz
+2. /library (Meditations): filters (duration, goal, dosha, music/no-music), search, tags, cards with lock badges if premium
+3. /play/:id (Player): title, description, cover art, waveform seekbar, loop/timer, offline toggle (download for offline), “start/finish session”, notes, transcript
+4. /sessions (Daily): streaks, reminders, quick start presets (5/10/20 min), breath pacer
+5. /quiz (Prakruti Pariksha): multi-step form with 30–60 Qs; scoring vata/pitta/kapha; result breakdown with tips; save/share
+6. /petals (Petal Realignment Tracker): 8-petal radial UI; daily ratings per petal; historical chart; AI suggestions
+7. /stress-tools: box-breathing, 4-7-8, body scan, SOS 2-min calm; timers
+8. /courses: list + detail; lesson player (audio/video/pdf); progress; gated access; prevent easy downloading (stream, CORS, no direct file links)
+9. /consultation: booking form (name, email, issue, preferred slot); calendar view; success page
+10. /blog: list + tags + detail with TOC; SEO meta + schema.org
+11. /profile: avatar, name, timezone, dosha profile, goals, reminders, privacy controls
+12. /progress: session history, streaks, time meditated, petal trends, quiz changes
+13. /admin (role=admin): upload meditations (audio + cover + transcript), create courses/modules/lessons, moderate blog, manage coupons
+14. /auth: login/signup/magic link; forgot password; SSO stubs
+15. /legal: Privacy, Terms, Refunds; /about; /support
+
+# Core Features
+- Audio upload (admin): store in Supabase Storage; generate streaming URL; attach metadata (duration, tags, dosha, mood)
+- Listen & Start Meditation: background play, countdown timers, end chime, “session complete” modal; mark complete, rate, note
+- Offline: cache shell + last 50 items; user-chosen downloads for specific tracks and course lessons; IndexedDB store
+- Notifications: daily reminders (Web Push); schedule selector; timezone-aware
+- Search: title/tags/goals; AI semantic search fallback
+- User Feasibility/Comfort Settings: toggle intro bell, voice vs music, speed 0.9–1.2x, background sounds, text size
+- Security: RLS so users see only their data; signed URLs for media; watermark transcripts; disable right-click on media surfaces (UX only)
+- Anti-sharing/course gating: time-limited signed URLs, stream segments, completion checks before next lesson
+- Subscriptions (flag): plan tiers Free/Plus/Pro; paywall component; server verification stub
+- Internationalization: i18n (en → expandable); number/date localization (dayjs)
+- Error/Empty states: friendly illustrations + retry
+- Theming: light/dark, high-contrast mode
+
+# AI Capabilities
+- “Guide Me Now” button: user states mood/goal → AI suggests track, duration, breath tool, and a 1-paragraph intention
+- Smart queue: recommends next session based on quiz + history
+- Quiz explanations: summarize user’s dosha mix and guidance
+- Petal coach: daily reflection turned into micro-actions
+- Natural-language search: “I feel anxious for a meeting—give me a 5-minute reset”
+- Private by default; no training on user data; toggle to opt-in
+
+# Data Models (Supabase)
+- users (id, name, email, avatar, role, timezone, settings_json, dosha_profile_json)
+- meditations (id, title, slug, description, duration_sec, tags[], dosha[], level, audio_url, cover_url, transcript, is_premium, created_by, created_at)
+- sessions (id, user_id, meditation_id, started_at, ended_at, rating, notes)
+- petals (id, user_id, date, values_json{petal:0–10}, ai_tip)
+- quizzes (id, user_id, date, answers_json, scores{vata,pitta,kapha}, summary)
+- courses (id, title, slug, description, cover_url, is_premium)
+- lessons (id, course_id, kind[audio|video|pdf], title, duration_sec, media_url, transcript, order, is_locked)
+- blog_posts (id, title, slug, cover_url, excerpt, body_md, tags[], author_id, published_at)
+- notifications (id, user_id, type, payload_json, scheduled_at, status)
+- purchases (id, user_id, plan, provider_id, status, started_at, expires_at)
+
+# Components (build reusable)
+- AppShell (header, nav, install button, profile)
+- Card/MasonryGrid, FilterPills, Tag, Badge
+- AudioPlayer (seek, loop, sleep timer, offline toggle)
+- BreathPacer (animating circle)
+- PetalWheel (radial chart) + HistoryChart (recharts)
+- QuizWizard (stepper, save progress)
+- Paywall, FeatureFlag, ConsentBanner
+- Admin CRUD forms (zod schemas)
+
+# PWA Essentials
+- manifest.json (name, short_name, icons incl. maskable, theme/background colors)
+- Service worker via Workbox: cache-first for shell, stale-while-revalidate for content, background sync for session logs
+- Install banner + “Add to Home Screen” guide
+- Handle offline routes with nice fallback pages
+
+# SEO + Social
+- react-helmet-async metadata; Open Graph/Twitter cards
+- Structured data: Article for blog, Course for lessons, Product/Offer for plans, Organization for brand
+
+# Testing & Quality
+- Type-safe APIs; minimal any
+- Unit tests on utils; e2e smoke with Playwright script
+- Lighthouse targets: PWA installable, Perf >90, a11y >95
+- Strict mode, eslint + prettier
+
+# Admin Console
+- Secure (role check); upload audio (drag-drop), auto-duration extraction, tag editor, transcript textarea
+- Course builder: modules/lessons reorder
+- Blog markdown editor with preview
+
+# Onboarding
+- First-run: choose goal, set reminder, quick 3-question mini-quiz; suggest first session
+
+# Sample Content (seed)
+- 6 meditations (5/10/20 min; focus/relax/sleep), 1 sample course with 3 lessons, 3 blog posts, 1 breath tool preset
+
+# Deliverables
+- Complete codebase in one repo with README
+- .env.sample with SUPABASE_URL, SUPABASE_ANON_KEY, OPENAI_API_KEY, POSTHOG_KEY, VAPID keys placeholders
+- Scripts: dev, build, preview
+- Graceful fallback to local-only mode if Supabase keys missing (auth mocked, data in IndexedDB)
+
+Build all of the above with clean, well-commented code and defaults that run even without external keys. 
